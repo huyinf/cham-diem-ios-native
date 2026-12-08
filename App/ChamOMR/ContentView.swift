@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
+import CoreGraphics
 import OMRCore
 
 struct ContentView: View {
@@ -24,7 +25,7 @@ struct ContentView: View {
                         Label("Chọn ảnh phiếu", systemImage: "photo.on.rectangle.angled")
                     }
                     .onChange(of: photoItems) { _ in
-                        message = "Đã chọn \(photoItems.count) ảnh. Lõi đọc ảnh (Vision/Core Image) đang được port — xem native/README.md."
+                        Task { await scanSelectedPhotos() }
                     }
                     Text(message).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -61,6 +62,43 @@ struct ContentView: View {
                 message = error.localizedDescription
             }
         }
+    }
+
+    private func rgba(from data: Data) -> (bytes: [UInt8], w: Int, h: Int)? {
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cg = CGImage(jpegDataProviderSource: provider, decode: nil,
+                               shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        let w = cg.width, h = cg.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8,
+                                  bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
+        return (bytes, w, h)
+    }
+
+    @MainActor
+    private func scanSelectedPhotos() async {
+        guard let config = config else {
+            message = "Cần nạp cấu hình trước khi chấm."
+            return
+        }
+        var added = 0
+        for item in photoItems {
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let image = rgba(from: data) else { continue }
+            guard let scan = try? OMRReader().readRGBA(image.bytes, width: image.w, height: image.h,
+                                                       codeDigits: config.codeDigits,
+                                                       counts: config.counts) else { continue }
+            let record = ExamRecord(studentId: scan.sbd, examCode: scan.examCode,
+                                    answers: scan.answers, omrReview: scan.review)
+            if let graded = try? Grader().grade(record: record, config: config) {
+                results.append(graded)
+                added += 1
+            }
+        }
+        message = added > 0 ? "Đã chấm \(added) ảnh." : "Không đọc được ảnh nào (kiểm tra 4 ô định vị góc)."
+        photoItems = []
     }
 
     private func exportCSV() {
