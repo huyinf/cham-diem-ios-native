@@ -1,6 +1,5 @@
 import Foundation
 import CoreGraphics
-import ImageIO
 
 /// Port cua omr/detect.py bang Swift thuan (khong can OpenCV).
 /// Anh duoc doc tu CGImage, xu ly tren [UInt8] RGBA, warp bang homography tu tinh.

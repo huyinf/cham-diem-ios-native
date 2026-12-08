@@ -1,5 +1,4 @@
 import Foundation
-import ImageIO
 import CoreGraphics
 import OMRCore
 
@@ -12,8 +11,9 @@ guard args.count >= 3 else {
 do {
     let cfg = try JSONDecoder().decode(ExamConfig.self,
                                        from: Data(contentsOf: URL(fileURLWithPath: args[1])))
-    guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[2]) as CFURL, nil),
-          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+    let imageData = try Data(contentsOf: URL(fileURLWithPath: args[2]))
+    guard let provider = CGDataProvider(data: imageData as CFData),
+          let image = CGImageCreateWithJPEGDataProvider(provider, nil, true, .defaultIntent) else {
         FileHandle.standardError.write("cannot decode image\n".data(using: .utf8)!)
         exit(3)
     }
