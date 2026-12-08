@@ -11,7 +11,13 @@ final class GradeTests: XCTestCase {
     }
 
     func testLayoutBubbleCountMatchesPython() {
-        XCTAssertEqual(Layout.allBubbleCount(4), 596)
+        let all = Layout.allBubbleCenters(4)
+        XCTAssertEqual(all.filter { $0.part == "sbd" }.count, 80)
+        XCTAssertEqual(all.filter { $0.part == "code" }.count, 40)
+        XCTAssertEqual(all.filter { $0.part == "I" }.count, 160)
+        XCTAssertEqual(all.filter { $0.part == "II" }.count, 64)
+        XCTAssertEqual(all.filter { $0.part == "III" }.count, 252)
+        XCTAssertEqual(all.count, 596)
         XCTAssertEqual(Layout.allBubbleCount(3), 596)
     }
 
