@@ -114,7 +114,7 @@ public enum Layout {
             var dg: [Int: [Int: PT]] = [:]
             for col in 0..<4 {
                 var row: [Int: PT] = [:]
-                for d in 0..<10 { row[d] = PT(x0 + Double(col + 0.5) * subBoxW, p3Top + 91 + Double(d) * 21.2) }
+                for d in 0..<10 { row[d] = PT(x0 + (Double(col) + 0.5) * subBoxW, p3Top + 91 + Double(d) * 21.2) }
                 dg[col] = row
             }
             part3[q] = Part3Node(minus: PT(x0 + 0.5 * subBoxW, p3Top + 53),
