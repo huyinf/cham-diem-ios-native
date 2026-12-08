@@ -116,6 +116,7 @@ enum Detector {
     }
 
     private static func measureQuality(_ gray: [UInt8], w: Int, h: Int) -> Quality {
+        dbg("[D] quality enter \(gray.count)")
         var sumLap = 0.0, sumSq = 0.0, n = 0
         if w > 2 && h > 2 {
             for y in 1..<(h - 1) {
@@ -127,7 +128,8 @@ enum Detector {
                 }
             }
         }
-        let variance = n > 0 ? sumSq / Double(n) - pow(sumLap / Double(n), 2) : 0
+        dbg("[D] quality loop done n=\(n)")
+        let variance = n > 0 ? sumSq / Double(n) - (sumLap / Double(n)) * (sumLap / Double(n)) : 0
         let brightness = gray.isEmpty ? 0 : Double(gray.reduce(0, +)) / Double(gray.count)
         return Quality(sharpness: variance, brightness: brightness)
     }
