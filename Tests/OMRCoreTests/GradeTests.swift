@@ -18,7 +18,8 @@ final class GradeTests: XCTestCase {
         XCTAssertEqual(all.filter { $0.part == "II" }.count, 64)
         XCTAssertEqual(all.filter { $0.part == "III" }.count, 252)
         XCTAssertEqual(all.count, 596)
-        XCTAssertEqual(Layout.allBubbleCount(3), 596)
+        // 3-digit: SBD 6 cols (-20) + ma de 3 cols (-10)
+        XCTAssertEqual(Layout.allBubbleCount(3), 566)
     }
 
     func testFullMarksWhenEveryAnswerMatchesKey() throws {
