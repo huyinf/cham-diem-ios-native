@@ -16,8 +16,10 @@ final class DetectorTests: XCTestCase {
     }
 
     private func loadConfig() throws -> ExamConfig {
-        let url = Bundle.module.url(forResource: "exam_config", withExtension: "json",
-                                    subdirectory: "Fixtures")!
+        guard let url = Bundle.module.url(forResource: "exam_config", withExtension: "json",
+                                          subdirectory: "Fixtures") else {
+            throw NSError(domain: "test", code: 3, userInfo: [NSLocalizedDescriptionKey: "missing config fixture"])
+        }
         return try JSONDecoder().decode(ExamConfig.self, from: Data(contentsOf: url))
     }
 
