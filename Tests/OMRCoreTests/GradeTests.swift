@@ -2,6 +2,20 @@ import XCTest
 @testable import OMRCore
 
 final class GradeTests: XCTestCase {
+    private func loadRawSample() throws -> (rgba: [UInt8], w: Int, h: Int) {
+        guard let url = Bundle.module.url(forResource: "sample", withExtension: "rgba",
+                                          subdirectory: "Fixtures") else {
+            throw NSError(domain: "test", code: 1)
+        }
+        let data = try Data(contentsOf: url)
+        guard let nl = data.firstIndex(of: 10) else { throw NSError(domain: "test", code: 2) }
+        let parts = String(decoding: data[..<nl], as: UTF8.self).split(separator: " ")
+        guard parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]) else {
+            throw NSError(domain: "test", code: 3)
+        }
+        return ([UInt8](data[(nl + 1)...]), w, h)
+    }
+
     private func loadConfig() throws -> ExamConfig {
         guard let url = Bundle.module.url(forResource: "exam_config", withExtension: "json",
                                           subdirectory: "Fixtures") else {
@@ -51,6 +65,31 @@ final class GradeTests: XCTestCase {
     func testUnknownExamCodeThrows() throws {
         let cfg = try loadConfig()
         XCTAssertThrowsError(try Grader().grade(record: ExamRecord(examCode: "9999"), config: cfg))
+    }
+
+    /// So sanh truc tiep voi ket qua goc cua omr/detect.py (PWA expected.json).
+    func testNativeDetectorMatchesPythonReference() throws {
+        let raw = try loadRawSample()
+        XCTAssertEqual(raw.rgba.count, raw.w * raw.h * 4)
+        let cfg = try loadConfig()
+        let scan = try OMRReader().readRGBA(raw.rgba, width: raw.w, height: raw.h,
+                                            codeDigits: cfg.codeDigits, counts: cfg.counts)
+        XCTAssertEqual(scan.sbd, "01234567")
+        XCTAssertEqual(scan.examCode, "0101")
+        XCTAssertEqual(scan.stats.bubbles, 596)
+        XCTAssertEqual(scan.threshold, 24)
+        XCTAssertEqual(scan.fiducials, 8)
+        XCTAssertEqual(scan.answers["I-1"], "A")
+        XCTAssertEqual(scan.answers["II-1"], "ĐSĐS")
+        XCTAssertEqual(scan.answers["III-1"], "1")
+        XCTAssertTrue(scan.review.isEmpty, "review: \(scan.review)")
+
+        let record = ExamRecord(studentId: scan.sbd, examCode: scan.examCode,
+                                answers: scan.answers, omrReview: scan.review)
+        let graded = try Grader().grade(record: record, config: cfg)
+        XCTAssertEqual(graded.total, 21.0)
+        XCTAssertEqual(graded.maxTotal, 21.0)
+        XCTAssertTrue(graded.issues.isEmpty)
     }
 
     func testCsvHasBomAndHeader() throws {
