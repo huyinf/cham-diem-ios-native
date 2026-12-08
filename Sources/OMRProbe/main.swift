@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import OMRCore
 
+print("[PROBE] start")
 let args = CommandLine.arguments
 guard args.count >= 3 else {
     FileHandle.standardError.write("usage: OMRProbe <config.json> <sheet.jpg>\n".data(using: .utf8)!)

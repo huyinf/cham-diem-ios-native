@@ -16,10 +16,9 @@ jobs:
       - name: Run OMRCore unit tests
         run: swift test
       - name: Verify detector against Python reference
-        run: >-
-          swift run OMRProbe
-          Tests/OMRCoreTests/Fixtures/exam_config.json
-          Tests/OMRCoreTests/Fixtures/sample.jpg
+        run: |
+          swift build --product OMRProbe
+          .build/debug/OMRProbe Tests/OMRCoreTests/Fixtures/exam_config.json Tests/OMRCoreTests/Fixtures/sample.jpg
 
   simulator-build:
     name: Build simulator app + unsigned IPA
