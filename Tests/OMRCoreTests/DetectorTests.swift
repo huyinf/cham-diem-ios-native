@@ -25,7 +25,9 @@ final class DetectorTests: XCTestCase {
     func testSampleSheetMatchesPythonReference() throws {
         let cfg = try loadConfig()
         let image = try loadCG("sample", ext: "jpg")
+        print("[TEST] image", image.width, image.height)
         let result = try OMRReader().read(image: image, codeDigits: 4, counts: cfg.counts)
+        print("[TEST] read done", result.sbd, result.examCode, result.threshold, result.review.count)
 
         XCTAssertEqual(result.sbd, "01234567")
         XCTAssertEqual(result.examCode, "0101")

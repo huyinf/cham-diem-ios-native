@@ -20,11 +20,14 @@ enum Detector {
 
     static func read(_ image: CGImage, codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
         let prepared = try prepare(image)
+        print("[DET] prepared", prepared.width, prepared.height)
         let gray = prepared.gray
         let w = prepared.width, h = prepared.height
         let quality = measureQuality(gray, w: w, h: h)
+        print("[DET] quality", quality.sharpness, quality.brightness)
 
         let centers = findFiducials(gray, w: w, h: h)
+        print("[DET] fiducials", centers.count)
         guard centers.count >= 4 else {
             return RawScanResult(review: ["Không tìm thấy đủ 4 ô định vị góc (tìm thấy \(centers.count))."],
                                  sharpness: quality.sharpness, brightness: quality.brightness,
@@ -59,9 +62,11 @@ enum Detector {
                                 from: src, to: dst,
                                 outW: Int(Double(canonW) * workScale),
                                 outH: Int(Double(canonH) * workScale))
+        print("[DET] warped", warp.width, warp.height)
 
         let ink = measureInk(warp.rgba, width: warp.width, height: warp.height,
                              codeDigits: codeDigits, counts: counts)
+        print("[DET] ink", ink.thr, ink.scores.count)
         var decoded = decode(ink.scores, thr: ink.thr, codeDigits: codeDigits,
                              counts: counts, expectedCode: nil)
         var review = decoded.review
