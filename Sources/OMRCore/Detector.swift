@@ -130,7 +130,8 @@ enum Detector {
         }
         dbg("[D] quality loop done n=\(n)")
         let variance = n > 0 ? sumSq / Double(n) - (sumLap / Double(n)) * (sumLap / Double(n)) : 0
-        let brightness = gray.isEmpty ? 0 : Double(gray.reduce(0, +)) / Double(gray.count)
+        let totalGray = gray.reduce(0) { $0 + Int($1) }
+        let brightness = gray.isEmpty ? 0 : Double(totalGray) / Double(gray.count)
         return Quality(sharpness: variance, brightness: brightness)
     }
 
