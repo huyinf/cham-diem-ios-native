@@ -30,13 +30,21 @@ enum Detector {
     }
 
     /// API thuan Swift, khong can CoreGraphics/ImageIO — dung trong XCTest va tren device.
+    private static func dbg(_ s: String) {
+        FileHandle.standardError.write((s + "\n").data(using: .utf8)!)
+    }
+
     static func readRGBA(_ rgba: [UInt8], width w: Int, height h: Int,
                          codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
+        dbg("[D] enter \(w)x\(h) bytes=\(rgba.count)")
         guard rgba.count == w * h * 4 else { throw DetectorError.badImage }
         let gray = makeGray(rgba, w: w, h: h)
+        dbg("[D] gray")
         let quality = measureQuality(gray, w: w, h: h)
+        dbg("[D] quality")
 
         let centers = findFiducials(gray, w: w, h: h)
+        dbg("[D] centers \(centers.count)")
         guard centers.count >= 4 else {
             return RawScanResult(review: ["Không tìm thấy đủ 4 ô định vị góc (tìm thấy \(centers.count))."],
                                  sharpness: quality.sharpness, brightness: quality.brightness,
@@ -67,13 +75,16 @@ enum Detector {
             ($0.x * workScale, $0.y * workScale)
         }
         let src = [tl, tr, br, bl]
+        dbg("[D] ratio \(ratio)")
         let warp = warpBilinear(rgba: rgba, width: w, height: h,
                                 from: src, to: dst,
                                 outW: Int(Double(canonW) * workScale),
                                 outH: Int(Double(canonH) * workScale))
+        dbg("[D] warped")
 
         let ink = measureInk(warp.rgba, width: warp.width, height: warp.height,
                              codeDigits: codeDigits, counts: counts)
+        dbg("[D] ink thr=\(ink.thr) n=\(ink.scores.count)")
         var decoded = decode(ink.scores, thr: ink.thr, codeDigits: codeDigits,
                              counts: counts, expectedCode: nil)
         var review = decoded.review
