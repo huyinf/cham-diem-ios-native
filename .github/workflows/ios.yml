@@ -8,7 +8,7 @@ on:
 jobs:
   swift-tests:
     name: XCTest (macOS runner)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain versions
@@ -17,15 +17,15 @@ jobs:
         run: swift test
 
   simulator-build:
-    name: Build unsigned app for iOS Simulator
-    runs-on: macos-14
+    name: Build simulator app + unsigned IPA
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate ChamOMR.xcodeproj
         run: xcodegen generate --spec project.yml
-      - name: Build (no signing needed for simulator)
+      - name: Build for iOS Simulator (no signing)
         run: >-
           xcodebuild
           -project ChamOMR.xcodeproj
@@ -34,3 +34,26 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
           build
+      - name: Build unsigned device app
+        run: >-
+          xcodebuild
+          -project ChamOMR.xcodeproj
+          -scheme ChamOMR
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGN_IDENTITY=""
+          BUILD_DIR="$PWD/build"
+          build
+      - name: Pack unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/ChamOMR.app Payload/
+          zip -q -r ChamOMR-unsigned.ipa Payload
+          ls -lh ChamOMR-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChamOMR-unsigned-ipa
+          path: ChamOMR-unsigned.ipa
+          if-no-files-found: error
