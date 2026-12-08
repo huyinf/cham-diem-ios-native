@@ -14,7 +14,12 @@ jobs:
       - name: Toolchain versions
         run: swift --version && xcodebuild -version
       - name: Run OMRCore unit tests
-        run: swift test --filter DetectorTests
+        run: swift test
+      - name: Verify detector against Python reference
+        run: >-
+          swift run OMRProbe
+          Tests/OMRCoreTests/Fixtures/exam_config.json
+          Tests/OMRCoreTests/Fixtures/sample.jpg
 
   simulator-build:
     name: Build simulator app + unsigned IPA

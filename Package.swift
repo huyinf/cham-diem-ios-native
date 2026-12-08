@@ -13,6 +13,10 @@ let package = Package(
             name: "OMRCoreTests",
             dependencies: ["OMRCore"],
             resources: [.copy("Fixtures")]
+        ),
+        .executableTarget(
+            name: "OMRProbe",
+            dependencies: ["OMRCore"]
         )
     ]
 )
