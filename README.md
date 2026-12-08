@@ -13,6 +13,23 @@ ban PWA dang chay (ban PWA o `../app/` va da deploy).
 | App SwiftUI | `App/ChamOMR/` | UI: nap config, chon anh, danh sach ket qua, xuat CSV qua share sheet |
 | CI macOS | `.github/workflows/ios.yml` | Chay `swift test` + build simulator tren **GitHub Actions macOS runner** |
 
+## Trang thai detector native (da port xong)
+
+`Sources/OMRCore/Detector.swift` da port toan bo `omr/detect.py` bang Swift thuan:
+tim 8 o dinh vi bang connected-component, homography tu tinh, warp bilinear,
+Otsu, decode A/B/C/D, Đ/S, short-answer va cac canh bao "khong cham khi khong chac".
+
+`testNativeDetectorMatchesPythonReference` chay trong GitHub Actions da **PASS**,
+so sanh truc tiep voi ket qua goc cua Python:
+
+```
+sbd=01234567  code=0101  fiducials=8  bubbles=596  threshold=24
+answers I-1=A, II-1=ĐSĐS, III-1=1  review=[]  -> grade 21/21
+```
+
+Luon test bang `sample.rgba` (RGBA thuan) de tranh ImageIO/CoreGraphics trong XCTest
+(da gay trap tren GitHub macOS runner).
+
 ## Trang thai that cua toolchain (da chay that tren GitHub Actions)
 
 Repo: https://github.com/huyinf/cham-diem-ios-native
