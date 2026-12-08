@@ -123,6 +123,10 @@ public enum Layout {
         return AnswerBubbles(I: part1, II: part2, III: part3)
     }
 
+    public static func allBubbleCount(_ digits: Int, counts: Counts = Counts()) -> Int {
+        allBubbleCenters(digits, counts: counts).count
+    }
+
     public static func allBubbleCenters(_ digits: Int, counts: Counts = Counts()) -> [BubbleCenter] {
         var out: [BubbleCenter] = []
         let g = digitGrid(digits)
