@@ -54,7 +54,7 @@ public enum Layout {
             pts += [(mx, p2Top - 5, 12), (mx, p2Top + 112 - 7, 12)]
         }
         for q in 2...6 {
-            let qx = 85 + Double(q - 1) * p3ColW
+            let qx = 85.0 + Double(q - 1) * p3ColW
             pts += [(qx - 6, p3Top - 13, 11), (qx - 6, p3Top + 312 + 5, 11)]
         }
         return pts
@@ -109,7 +109,7 @@ public enum Layout {
         }
         var part3: [Int: Part3Node] = [:]
         for q in 1...6 where q <= n3 {
-            let qx = 85 + Double(q - 1) * p3ColW
+            let qx = 85.0 + Double(q - 1) * p3ColW
             let x0 = qx + 16
             var dg: [Int: [Int: PT]] = [:]
             for col in 0..<4 {
@@ -129,7 +129,7 @@ public enum Layout {
         for name in ["sbd", "code"] {
             guard let grid = g[name] else { continue }
             for d in 0..<10 {
-                for (c, p) in (grid.rows[d] ?? []) {
+                for (c, p) in (grid.rows[d] ?? []).enumerated() {
                     out.append(BubbleCenter(part: name, key: "\(name)-\(c)-\(d)", point: p))
                 }
             }
