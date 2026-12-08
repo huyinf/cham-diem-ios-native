@@ -23,7 +23,9 @@ final class DetectorTests: XCTestCase {
 
     /// So sanh truc tiep voi ket qua goc cua omr/detect.py (expected.json cua ban PWA).
     func testSampleSheetMatchesPythonReference() throws {
+        print("[TEST] start sample test")
         let cfg = try loadConfig()
+        print("[TEST] config loaded")
         let image = try loadCG("sample", ext: "jpg")
         print("[TEST] image", image.width, image.height)
         let result = try OMRReader().read(image: image, codeDigits: 4, counts: cfg.counts)
