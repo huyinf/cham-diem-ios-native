@@ -2,6 +2,13 @@ import Foundation
 import CoreGraphics
 
 /// Ket qua doc o tu mot anh phieu (chua cham diem).
+public struct InkStats: Codable, Sendable {
+    public var min: Double, max: Double, mean: Double, bubbles: Int
+    public init(min: Double = 0, max: Double = 0, mean: Double = 0, bubbles: Int = 0) {
+        self.min = min; self.max = max; self.mean = mean; self.bubbles = bubbles
+    }
+}
+
 public struct RawScanResult: Sendable {
     public var sbd: String
     public var examCode: String
@@ -10,11 +17,17 @@ public struct RawScanResult: Sendable {
     public var sharpness: Double
     public var brightness: Double
     public var fiducials: Int
+    public var cornerRatio: Double
+    public var threshold: Double
+    public var stats: InkStats
 
     public init(sbd: String = "", examCode: String = "", answers: [String: String] = [:],
-                review: [String] = [], sharpness: Double = 0, brightness: Double = 0, fiducials: Int = 0) {
+                review: [String] = [], sharpness: Double = 0, brightness: Double = 0,
+                fiducials: Int = 0, cornerRatio: Double = 0, threshold: Double = 0,
+                stats: InkStats = InkStats()) {
         self.sbd = sbd; self.examCode = examCode; self.answers = answers; self.review = review
         self.sharpness = sharpness; self.brightness = brightness; self.fiducials = fiducials
+        self.cornerRatio = cornerRatio; self.threshold = threshold; self.stats = stats
     }
 }
 
@@ -31,11 +44,6 @@ public struct OMRReader {
     public init() {}
 
     public func read(image: CGImage, codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
-        // TODO(native-port): port thu tu tu omr/detect.py
-        //  1. VNDetectContoursRequest tim 4 o dinh vi goc -> normalize toa do
-        //  2. CIPerspectiveCorrection (hoac vimage) can ve 800x1130 * WORK_SCALE
-        //  3. do muc tai tam o (Layout.allBubbleCenters), Otsu bang histogram
-        //  4. decode theo cung thuat toan voi JS/Python
-        throw OMRReadError.notPortedYet
+        try Detector.read(image, codeDigits: codeDigits, counts: counts)
     }
 }
