@@ -27,12 +27,17 @@ final class DetectorTests: XCTestCase {
     }
 
     func testSampleMatchesPythonReference() throws {
+        let log = { (s: String) in FileHandle.standardError.write((s + "\n").data(using: .utf8)!) }
+        log("[T] start")
         let raw = try loadRaw()
+        log("[T] raw \(raw.w)x\(raw.h) bytes=\(raw.rgba.count)")
         XCTAssertEqual(raw.rgba.count, raw.w * raw.h * 4)
         let cfg = try loadConfig()
+        log("[T] config ok")
 
         let scan = try OMRReader().readRGBA(raw.rgba, width: raw.w, height: raw.h,
                                             codeDigits: cfg.codeDigits, counts: cfg.counts)
+        log("[T] scan ok \(scan.sbd) \(scan.examCode) \(scan.threshold)")
         XCTAssertEqual(scan.sbd, "01234567")
         XCTAssertEqual(scan.examCode, "0101")
         XCTAssertEqual(scan.stats.bubbles, 596)
