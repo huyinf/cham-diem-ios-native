@@ -18,15 +18,25 @@ enum Detector {
     }
 
     static func read(_ image: CGImage, codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
-        let prepared = try prepare(image)
-        print("[DET] prepared", prepared.width, prepared.height)
-        let gray = prepared.gray
-        let w = prepared.width, h = prepared.height
+        let w = image.width, h = image.height
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8,
+                                  bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw DetectorError.badImage
+        }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
+        return try readRGBA(rgba, width: w, height: h, codeDigits: codeDigits, counts: counts)
+    }
+
+    /// API thuan Swift, khong can CoreGraphics/ImageIO — dung trong XCTest va tren device.
+    static func readRGBA(_ rgba: [UInt8], width w: Int, height h: Int,
+                         codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
+        guard rgba.count == w * h * 4 else { throw DetectorError.badImage }
+        let gray = makeGray(rgba, w: w, h: h)
         let quality = measureQuality(gray, w: w, h: h)
-        print("[DET] quality", quality.sharpness, quality.brightness)
 
         let centers = findFiducials(gray, w: w, h: h)
-        print("[DET] fiducials", centers.count)
         guard centers.count >= 4 else {
             return RawScanResult(review: ["Không tìm thấy đủ 4 ô định vị góc (tìm thấy \(centers.count))."],
                                  sharpness: quality.sharpness, brightness: quality.brightness,
@@ -57,15 +67,13 @@ enum Detector {
             ($0.x * workScale, $0.y * workScale)
         }
         let src = [tl, tr, br, bl]
-        let warp = warpBilinear(rgba: prepared.rgba, width: w, height: h,
+        let warp = warpBilinear(rgba: rgba, width: w, height: h,
                                 from: src, to: dst,
                                 outW: Int(Double(canonW) * workScale),
                                 outH: Int(Double(canonH) * workScale))
-        print("[DET] warped", warp.width, warp.height)
 
         let ink = measureInk(warp.rgba, width: warp.width, height: warp.height,
                              codeDigits: codeDigits, counts: counts)
-        print("[DET] ink", ink.thr, ink.scores.count)
         var decoded = decode(ink.scores, thr: ink.thr, codeDigits: codeDigits,
                              counts: counts, expectedCode: nil)
         var review = decoded.review
@@ -87,38 +95,13 @@ enum Detector {
 
     // MARK: - image prep
 
-    private struct Prepared { let rgba: [UInt8]; let gray: [UInt8]; let width: Int; let height: Int }
-
-    private static func prepare(_ image: CGImage) throws -> Prepared {
-        var cg = image
-        if max(image.width, image.height) > maxSide {
-            let scale = Double(maxSide) / Double(max(image.width, image.height))
-            let w = Int((Double(image.width) * scale).rounded())
-            let h = Int((Double(image.height) * scale).rounded())
-            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
-                                      bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-                throw DetectorError.badImage
-            }
-            ctx.interpolationQuality = .high
-            ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
-            guard let scaled = ctx.makeImage() else { throw DetectorError.badImage }
-            cg = scaled
-        }
-        let w = cg.width, h = cg.height
-        var rgba = [UInt8](repeating: 0, count: w * h * 4)
-        guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8,
-                                  bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            throw DetectorError.badImage
-        }
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
+    private static func makeGray(_ rgba: [UInt8], w: Int, h: Int) -> [UInt8] {
         var gray = [UInt8](repeating: 0, count: w * h)
         for i in 0..<(w * h) {
             let r = Double(rgba[i * 4]), g = Double(rgba[i * 4 + 1]), b = Double(rgba[i * 4 + 2])
             gray[i] = UInt8((0.299 * r + 0.587 * g + 0.114 * b).rounded())
         }
-        return Prepared(rgba: rgba, gray: gray, width: w, height: h)
+        return gray
     }
 
     private static func measureQuality(_ gray: [UInt8], w: Int, h: Int) -> Quality {
@@ -419,3 +402,4 @@ enum Detector {
 }
 
 enum DetectorError: Error { case badImage }
+

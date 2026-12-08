@@ -13,12 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Toolchain versions
         run: swift --version && xcodebuild -version
-      - name: Run OMRCore unit tests
+      - name: Run OMRCore unit tests (grade + detector vs Python reference)
         run: swift test
-      - name: Verify detector against Python reference
-        run: |
-          swift build --product OMRProbe
-          .build/debug/OMRProbe Tests/OMRCoreTests/Fixtures/exam_config.json Tests/OMRCoreTests/Fixtures/sample.jpg
 
   simulator-build:
     name: Build simulator app + unsigned IPA

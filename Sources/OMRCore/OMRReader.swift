@@ -46,4 +46,10 @@ public struct OMRReader {
     public func read(image: CGImage, codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
         try Detector.read(image, codeDigits: codeDigits, counts: counts)
     }
+
+    public func readRGBA(_ rgba: [UInt8], width: Int, height: Int,
+                         codeDigits: Int = 4, counts: Counts = Counts()) throws -> RawScanResult {
+        try Detector.readRGBA(rgba, width: width, height: height,
+                              codeDigits: codeDigits, counts: counts)
+    }
 }
