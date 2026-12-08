@@ -1,0 +1,28 @@
+name: ChamOMR
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  swiftVersion: "5.9"
+  generateEmptyDirectories: true
+
+packages:
+  OMRCore:
+    path: .
+
+targets:
+  ChamOMR:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: App/ChamOMR
+    dependencies:
+      - package: OMRCore
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.huyinf.chamomr
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      CODE_SIGN_STYLE: Automatic
+      DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+      TARGETED_DEVICE_FAMILY: "1,2"

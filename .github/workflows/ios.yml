@@ -1,0 +1,36 @@
+name: iOS native toolchain (build & test)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  swift-tests:
+    name: XCTest (macOS runner)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: swift --version && xcodebuild -version
+      - name: Run OMRCore unit tests
+        run: swift test
+
+  simulator-build:
+    name: Build unsigned app for iOS Simulator
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate ChamOMR.xcodeproj
+        run: xcodegen generate --spec project.yml
+      - name: Build (no signing needed for simulator)
+        run: >-
+          xcodebuild
+          -project ChamOMR.xcodeproj
+          -scheme ChamOMR
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build
