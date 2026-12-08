@@ -13,27 +13,47 @@ ban PWA dang chay (ban PWA o `../app/` va da deploy).
 | App SwiftUI | `App/ChamOMR/` | UI: nap config, chon anh, danh sach ket qua, xuat CSV qua share sheet |
 | CI macOS | `.github/workflows/ios.yml` | Chay `swift test` + build simulator tren **GitHub Actions macOS runner** |
 
-## Hien tai chi co the lam gi?
+## Trang thai that cua toolchain (da chay that tren GitHub Actions)
 
-Duoc (da co code):
-- `layout`, `grade`, `report` (CSV) port sang Swift, co unit test.
-- Sinh va build app len iOS Simulator (khong can neu co Mac, CI lam thay).
+Repo: https://github.com/huyinf/cham-diem-ios-native
 
-Chua xong (can Mac de lap trinh/lap test):
-- `OMRReader.read()` trong `Sources/OMRCore/OMRReader.swift` dang la stub.
-  Can port `omr/detect.py` sang **Vision + Core Image** (hoac embed OpenCV iOS framework).
-- Day la ly do ban PWA van la san pham chay duoc hom nay; ban native la duong dai han.
+Workflow `.github/workflows/ios.yml` (macos-15, free cho repo public) **dang PASS ca 2 job**:
+
+| Job | Ket qua |
+|---|---|
+| XCTest (OMRCore) | ✅ 5/5 test, so o = 596 (4 chu so), diem 21/21, CSV co BOM |
+| Build simulator + unsigned IPA | ✅ xcodegen → xcodebuild simulator → build device → zip IPA → upload artifact |
+
+Artifact: `ChamOMR-unsigned.ipa` (~110 KB) — da tai ve `../releases/ChamOMR-unsigned.ipa`.
+Day **khong phai** app hoan chinh: `OMRReader.read()` van la stub (chua port detect.py).
+
+### Giới hạn không thể bỏ qua
+
+- **Không có Mac/iPhone/billing** → bạn không thể tự chạy app trên thiết bị thật; chỉ CI build được, còn test trên máy thật phải nhờ người dùng cuối.
+- IPA **unsigned** không cài trực tiếp được. Để cài lên iPhone thật cần: Apple ID (miễn phí) + **Sideloadly** trên Windows/Mac;(chứng chỉ free hết hạn sau 7 ngày, phải ký lại).
+- Không có đường nào "cài file như APK, không Apple ID, không Mac" trên iOS — Apple không cho phép.
+
+### Chưa xong (cần Mac để port/test)
+- `OMRReader.read()` → port `omr/detect.py` sang Vision + Core Image (hoặc OpenCV iOS XCFramework).
+- Khi port xong, so sánh kết quả với `../tests/fixtures/expected.json`.
 
 ## Chay o dau?
 
 ### 1. Khong co Mac (trang thai hien tai)
-Day code len GitHub -> workflow `.github/workflows/ios.yml` tu chay tren `macos-14`:
+Day code len GitHub -> workflow `.github/workflows/ios.yml` tu chay tren **GitHub Actions macOS runner** (`macos-15`).
+
+Luong cho developer khong co Mac:
+```powershell
+cd cham-diem-ios\native
+# sua Swift / project.yml
+git add -A; git commit -m "..." ; git push
+gh run list --repo huyinf/cham-diem-ios-native
+gh run watch <run-id> --repo huyinf/cham-diem-ios-native
+gh run download <run-id> -n ChamOMR-unsigned-ipa
 ```
-swift test
-xcodegen generate --spec project.yml
-xcodebuild ... -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
-```
-Xem ket qua: `gh run list --repo huyinf/cham-diem-ios-native`.
+CI chay: `swift test`, `xcodegen generate`, build simulator, build device, dong goi IPA.
+
+Luu y: `macos-14` da bi GitHub retire ngay 2/11/2026; workflow da dung `macos-15`.
 
 ### 2. Co Mac (khi ban them Mac / cloud Mac)
 ```bash
