@@ -13,7 +13,8 @@ do {
                                        from: Data(contentsOf: URL(fileURLWithPath: args[1])))
     let imageData = try Data(contentsOf: URL(fileURLWithPath: args[2]))
     guard let provider = CGDataProvider(data: imageData as CFData),
-          let image = CGImageCreateWithJPEGDataProvider(provider, nil, true, .defaultIntent) else {
+          let image = CGImage(jpegDataProviderSource: provider, decode: nil,
+                              shouldInterpolate: true, intent: .defaultIntent) else {
         FileHandle.standardError.write("cannot decode image\n".data(using: .utf8)!)
         exit(3)
     }
